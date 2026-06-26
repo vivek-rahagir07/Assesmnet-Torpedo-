@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Torpedo SkillCheck - Faculty</title>
+    <link rel="stylesheet" href="assets/css/styles.css">
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body class="light-theme">
+    <div id="toast-container" class="toast-container"></div>
+    
+    <nav class="navbar">
+        <div class="logo">
+            <i data-lucide="crosshair"></i>
+            <span>Torpedo SkillCheck</span>
+        </div>
+        <div class="nav-links">
+            <a href="faculty.html" class="active">Faculty Dashboard</a>
+            <a href="index.html">Switch to Student</a>
+            <button id="theme-toggle" class="icon-button">
+                <i data-lucide="moon"></i>
+            </button>
+        </div>
+    </nav>
+
+    <div class="dashboard-layout">
+        <aside class="sidebar">
+            <ul class="sidebar-menu">
+                <li class="active" data-view="dashboard"><i data-lucide="layout-dashboard"></i> Dashboard</li>
+                <li data-view="create"><i data-lucide="plus-circle"></i> Create Assessment</li>
+                <li data-view="assessments"><i data-lucide="list"></i> Manage Assessments</li>
+                <li data-view="reports"><i data-lucide="bar-chart-2"></i> Reports & Analytics</li>
+                <li data-view="settings"><i data-lucide="settings"></i> Settings</li>
+            </ul>
+        </aside>
+
+        <main class="main-content" id="main-content">
+            <!-- Content will be injected dynamically based on active view -->
+        </main>
+    </div>
+
+    <!-- Modals for settings and configuration -->
+
+    <script type="module" src="assets/js/faculty.js"></script>
+    <script>
+        lucide.createIcons();
+    </script>
+</body>
+</html>

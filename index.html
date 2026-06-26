@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Torpedo SkillCheck - Student</title>
+    <link rel="stylesheet" href="assets/css/styles.css">
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body class="light-theme">
+    <div id="toast-container" class="toast-container"></div>
+    
+    <nav class="navbar">
+        <div class="logo">
+            <i data-lucide="crosshair"></i>
+            <span>Torpedo SkillCheck</span>
+        </div>
+        <div class="nav-links">
+            <a href="index.html" class="active">Student Dashboard</a>
+            <a href="faculty.html">Switch to Faculty</a>
+            <button id="theme-toggle" class="icon-button">
+                <i data-lucide="moon"></i>
+            </button>
+        </div>
+    </nav>
+
+    <main class="container">
+        <header class="page-header">
+            <div>
+                <h1>Welcome back, Student</h1>
+                <p>Ready for your next assessment?</p>
+            </div>
+        </header>
+
+        <section class="dashboard-grid">
+            <div class="card stat-card">
+                <div class="stat-icon"><i data-lucide="file-text"></i></div>
+                <div class="stat-info">
+                    <h3>Upcoming</h3>
+                    <p id="upcoming-count">0</p>
+                </div>
+            </div>
+            <div class="card stat-card">
+                <div class="stat-icon"><i data-lucide="activity"></i></div>
+                <div class="stat-info">
+                    <h3>Active</h3>
+                    <p id="active-count">0</p>
+                </div>
+            </div>
+            <div class="card stat-card">
+                <div class="stat-icon"><i data-lucide="check-circle"></i></div>
+                <div class="stat-info">
+                    <h3>Completed</h3>
+                    <p id="completed-count">0</p>
+                </div>
+            </div>
+            <div class="card stat-card">
+                <div class="stat-icon"><i data-lucide="award"></i></div>
+                <div class="stat-info">
+                    <h3>Avg. Score</h3>
+                    <p id="avg-score">0%</p>
+                </div>
+            </div>
+        </section>
+
+        <section class="assessments-section">
+            <div class="tabs">
+                <button class="tab-button active" data-target="available">Available Assessments</button>
+                <button class="tab-button" data-target="completed">Completed</button>
+            </div>
+            
+            <div id="available" class="tab-content active">
+                <div class="assessments-grid" id="available-list">
+                    <!-- Cards will be injected via JS -->
+                </div>
+            </div>
+            
+            <div id="completed" class="tab-content">
+                <div class="assessments-grid" id="completed-list">
+                     <!-- Cards will be injected via JS -->
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- Assessment Player Modal (Hidden by default) -->
+    <div id="assessment-player" class="player-overlay hidden">
+        <div class="player-container">
+            <header class="player-header">
+                <div class="player-title">
+                    <h2 id="player-assessment-title">Assessment</h2>
+                </div>
+                <div class="player-controls">
+                    <div class="timer" id="player-timer">00:00:00</div>
+                    <button class="btn btn-danger" id="btn-submit-assessment">Submit</button>
+                </div>
+            </header>
+            <div class="player-body">
+                <aside class="question-palette">
+                    <h3>Questions</h3>
+                    <div class="palette-grid" id="palette-grid">
+                        <!-- Palette buttons injected here -->
+                    </div>
+                    <div class="palette-legend">
+                        <div><span class="legend-dot answered"></span> Answered</div>
+                        <div><span class="legend-dot unanswered"></span> Unanswered</div>
+                        <div><span class="legend-dot marked"></span> Marked for Review</div>
+                    </div>
+                </aside>
+                <main class="question-area">
+                    <div class="question-content" id="question-content">
+                        <!-- Question content injected here -->
+                    </div>
+                    <div class="question-actions">
+                        <button class="btn btn-outline" id="btn-prev">Previous</button>
+                        <button class="btn btn-outline" id="btn-mark">Mark for Review</button>
+                        <button class="btn btn-primary" id="btn-next">Next</button>
+                    </div>
+                </main>
+            </div>
+        </div>
+    </div>
+
+    <!-- Violation Warning Modal -->
+    <div id="violation-modal" class="modal hidden">
+        <div class="modal-content">
+            <h3><i data-lucide="alert-triangle" class="text-danger"></i> Warning</h3>
+            <p id="violation-msg">Suspicious activity detected.</p>
+            <button class="btn btn-primary" id="btn-dismiss-violation">I Understand</button>
+        </div>
+    </div>
+
+    <script type="module" src="assets/js/student.js"></script>
+    <script>
+        lucide.createIcons();
+    </script>
+</body>
+</html>
