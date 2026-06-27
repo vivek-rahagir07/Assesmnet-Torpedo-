@@ -11,63 +11,137 @@ function showToast(msg) {
 let currentType = 'mcq';
 let questionsList = [];
 
-// --- Core Views ---
-window.setView = (view) => {
-    document.querySelectorAll('.sidebar-menu li').forEach(li => li.classList.remove('active'));
-    event.currentTarget?.classList?.add('active');
-    const main = document.getElementById('main-content');
+// Initialize Dashboard Stats
+function updateStats() {
+    const assessments = getStorage('ts_assessments');
+    const attempts = getStorage('ts_attempts');
+    const activeCount = assessments.filter(a => a.status === 'active').length;
+    const draftsCount = assessments.filter(a => a.status === 'draft').length;
+    const totalCount = assessments.length;
+    const attemptsCount = attempts.length;
     
-    if (view === 'dashboard') {
-        const a = getStorage('ts_assessments').length;
-        const att = getStorage('ts_attempts').length;
-        main.innerHTML = `
-            <h1 style="margin-bottom:1.5rem; font-weight:800; color:var(--primary-color);">Faculty Dashboard</h1>
-            <div style="display:flex; gap:1.5rem;">
-                <div class="card" style="flex:1">
-                    <h3 style="color:var(--text-secondary); font-size:0.875rem; font-weight:600; text-transform:uppercase; letter-spacing:0.05em;">Total Assessments</h3>
-                    <p style="font-size:2.5rem; font-weight:800; color:var(--primary-color); margin-top:0.5rem;">${a}</p>
-                </div>
-                <div class="card" style="flex:1">
-                    <h3 style="color:var(--text-secondary); font-size:0.875rem; font-weight:600; text-transform:uppercase; letter-spacing:0.05em;">Total Attempts</h3>
-                    <p style="font-size:2.5rem; font-weight:800; color:var(--primary-color); margin-top:0.5rem;">${att}</p>
-                </div>
+    // Calculate average risk (mock logic: violations / attempts)
+    const violations = getStorage('ts_violation_logs');
+    let risk = 0;
+    if (attemptsCount > 0) {
+        risk = Math.min(Math.round((violations.length / attemptsCount) * 100), 100);
+    }
+
+    const statsRow = document.getElementById('dashboard-stats');
+    if(statsRow) {
+        statsRow.innerHTML = `
+            <div class="stat-card stat-total">
+                <h4>Total Exams</h4>
+                <div class="val">${totalCount}</div>
+                <div class="desc"><i data-lucide="database"></i> Repository</div>
+            </div>
+            <div class="stat-card stat-active">
+                <h4>Active Now</h4>
+                <div class="val">${activeCount}</div>
+                <div class="desc"><i data-lucide="activity"></i> Real-time running</div>
+            </div>
+            <div class="stat-card stat-drafts">
+                <h4>Drafts</h4>
+                <div class="val">${draftsCount}</div>
+                <div class="desc"><i data-lucide="edit-3"></i> Edit mode</div>
+            </div>
+            <div class="stat-card stat-attempts">
+                <h4>Total Attempts</h4>
+                <div class="val">${attemptsCount}</div>
+                <div class="desc"><i data-lucide="users"></i> Finished papers</div>
+            </div>
+            <div class="stat-card stat-risk">
+                <h4>Average Proctor Risk</h4>
+                <div class="val">${risk}%</div>
+                <div class="desc"><i data-lucide="alert-triangle"></i> Violation alerts</div>
             </div>
         `;
-    } else if (view === 'assessments') {
+        lucide.createIcons();
+    }
+}
+
+window.switchView = (view) => {
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    document.getElementById(`tab-${view}`).classList.add('active');
+    
+    const main = document.getElementById('main-content');
+    
+    if (view === 'assessments') {
         const assessments = getStorage('ts_assessments');
-        main.innerHTML = `<h1 style="margin-bottom:1.5rem; font-weight:800; color:var(--primary-color);">Manage Assessments</h1>` + 
-            assessments.map(a => `<div class="card" style="display:flex; justify-content:space-between; align-items:center;">
-                <div>
-                    <h3 style="font-weight:700;">${a.title}</h3>
-                    <p style="color:var(--text-secondary); font-size:0.875rem; margin-top:0.25rem;">Type: <strong style="text-transform:uppercase;">${a.type}</strong> | ${a.duration} mins | ${a.questions?.length || 0} Questions</p>
-                </div>
-                <span style="background:#dcfce7; color:#166534; padding:0.25rem 0.75rem; border-radius:999px; font-size:0.75rem; font-weight:600;">Active</span>
-            </div>`).join('');
-    } else if (view === 'reports') {
-        const attempts = getStorage('ts_attempts');
-        const assessments = getStorage('ts_assessments');
-        const violations = getStorage('ts_violation_logs');
-        main.innerHTML = `<h1 style="margin-bottom:1.5rem; font-weight:800; color:var(--primary-color);">Student Reports</h1>` + 
-            attempts.map(att => {
-                const a = assessments.find(x => x.id === att.assessmentId);
-                const vCount = violations.filter(v => v.assessmentId === att.assessmentId && v.studentId === att.studentId).length;
-                return `<div class="card">
-                    <h3 style="font-weight:700; margin-bottom:0.5rem;">Assessment: ${a ? a.title : 'Unknown'}</h3>
-                    <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:1rem; font-size:0.875rem;">
-                        <div><strong style="color:var(--text-secondary); display:block;">Student ID</strong>${att.studentId}</div>
-                        <div><strong style="color:var(--text-secondary); display:block;">Score</strong><span style="color:var(--primary-color); font-weight:700;">${att.score}</span></div>
-                        <div><strong style="color:var(--text-secondary); display:block;">Violations</strong><span style="color:${vCount > 0 ? 'var(--danger-color)' : 'var(--success-color)'}; font-weight:700;">${vCount}</span></div>
+        
+        let gridHtml = assessments.map(a => {
+            const iconMap = { mcq: 'check-square', case: 'book-open', coding: 'terminal' };
+            const typeMap = { mcq: 'MCQ', case: 'CASE', coding: 'CODE' };
+            const tag = a.tag || 'GENERAL';
+            const isActive = a.status === 'active';
+            
+            return `
+            <div class="a-card">
+                <div class="a-body">
+                    <div class="a-header">
+                        <span class="a-tag">${tag}</span>
+                        <div class="a-status ${isActive ? 'active' : 'draft'}">
+                            <div class="dot"></div> ${isActive ? 'Active' : 'Draft'}
+                        </div>
                     </div>
-                </div>`;
-            }).join('');
+                    <h3 class="a-title">${a.title}</h3>
+                    <p class="a-desc">${a.description || 'No description provided.'}</p>
+                    
+                    <div class="a-meta-box">
+                        <div class="a-type"><i data-lucide="${iconMap[a.type]}"></i> ${typeMap[a.type]}</div>
+                        <div class="a-qcount">Questions: <strong>${a.questions?.length || 0}</strong></div>
+                    </div>
+                </div>
+                <div class="a-footer">
+                    <div class="a-time"><i data-lucide="clock"></i> ${a.duration} mins</div>
+                    <div class="a-actions">
+                        <button class="btn-icon"><i data-lucide="eye"></i></button>
+                        <button class="btn-icon danger" onclick="deleteAssessment('${a.id}')"><i data-lucide="trash-2"></i></button>
+                    </div>
+                </div>
+            </div>
+            `;
+        }).join('');
+
+        if(assessments.length === 0) {
+            gridHtml = `<div style="grid-column: 1 / -1; text-align:center; padding: 4rem; color: var(--text-secondary);">No assessments found. Create one to get started.</div>`;
+        }
+
+        main.innerHTML = `
+            <div class="section-header">
+                <h2>Active & Draft Evaluations</h2>
+                <p>Showing automatic list from Storage Service</p>
+            </div>
+            <div class="assessments-grid">
+                ${gridHtml}
+            </div>
+        `;
+    } else if (view === 'reports') {
+        main.innerHTML = `<div class="section-header"><h2>Reports & Grading</h2></div><p style="color:var(--text-secondary);">Student reports and detailed grading will appear here.</p>`;
+    } else if (view === 'analytics') {
+        main.innerHTML = `<div class="section-header"><h2>Interactive Analytics</h2></div><p style="color:var(--text-secondary);">Charts and insights will appear here.</p>`;
     }
     lucide.createIcons();
+};
+
+window.deleteAssessment = (id) => {
+    if(confirm('Are you sure you want to delete this assessment?')) {
+        let assessments = getStorage('ts_assessments');
+        assessments = assessments.filter(a => a.id !== id);
+        setStorage('ts_assessments', assessments);
+        updateStats();
+        switchView('assessments');
+        showToast('Assessment deleted');
+    }
 };
 
 // --- Create Modal Logic ---
 window.openCreateModal = () => {
     document.getElementById('create-modal-overlay').classList.add('active');
     setCreateType('mcq');
+    document.getElementById('cfg-title').value = '';
+    document.getElementById('cfg-desc').value = '';
+    document.getElementById('cfg-tag').value = '';
 };
 
 window.closeCreateModal = () => {
@@ -129,10 +203,7 @@ function renderBuilder() {
 }
 
 window.addQuestionUI = () => {
-    if (currentType === 'coding') {
-        // For coding, adding means adding a test case (simplified here)
-        return;
-    }
+    if (currentType === 'coding') return; // Handled separately
 
     const id = 'q_' + Date.now();
     questionsList.push(id);
@@ -158,7 +229,7 @@ window.addQuestionUI = () => {
             </div>
             <div class="form-col-small">
                 <div class="form-group">
-                    <label>Negative Mark penalty</label>
+                    <label>Negative penalty</label>
                     <input type="number" id="neg_${id}" class="form-control" value="0.5" step="0.1">
                 </div>
             </div>
@@ -198,7 +269,7 @@ function renderCodingUI() {
                 <div class="form-col">
                     <div class="form-group">
                         <label>Allowed Language</label>
-                        <select id="code-lang" class="form-control"><option>JavaScript</option><option>Python</option></select>
+                        <select id="code-lang" class="form-control"><option>Python</option><option>JavaScript</option><option>Java</option></select>
                     </div>
                 </div>
                 <div class="form-col">
@@ -210,11 +281,14 @@ function renderCodingUI() {
 }
 
 window.publishAssessment = () => {
+    const title = document.getElementById('cfg-title').value || `New ${currentType.toUpperCase()} Assessment`;
+    const tag = document.getElementById('cfg-tag').value || 'GENERAL';
+    const desc = document.getElementById('cfg-desc').value || '';
     const duration = parseInt(document.getElementById('cfg-duration').value) || 60;
     const violations = parseInt(document.getElementById('cfg-escapes').value) || 3;
+    const isActive = document.getElementById('cfg-active').checked;
     
     let finalQs = [];
-    let title = `New ${currentType.toUpperCase()} Assessment`; // Mock title since screenshot didn't show one explicitly
 
     if (currentType === 'mcq' || currentType === 'case') {
         finalQs = questionsList.map(id => {
@@ -244,22 +318,42 @@ window.publishAssessment = () => {
         id: 'a_' + Date.now(),
         type: currentType,
         title: title,
+        tag: tag,
+        description: desc,
         duration: duration,
-        status: 'active',
+        status: isActive ? 'active' : 'draft',
         settings: { maxViolations: violations },
         questions: finalQs
     });
     setStorage('ts_assessments', assessments);
     
-    showToast('Assessment published successfully!');
+    showToast('Assessment saved successfully!');
     closeCreateModal();
-    setView('assessments');
-    
-    // Highlight Manage Assessment tab
-    document.querySelectorAll('.sidebar-menu li').forEach(li => li.classList.remove('active'));
-    document.querySelector('.sidebar-menu li:nth-child(3)').classList.add('active');
+    updateStats();
+    switchView('assessments');
 };
 
+// Seed mock data if empty for demo
+if (getStorage('ts_assessments').length === 0) {
+    setStorage('ts_assessments', [
+        {
+            id: 'a_demo1', type: 'mcq', title: 'Mid-Term Python and Logic Test', tag: 'COMPUTER SCIENCE',
+            description: 'Proctored mid-term examining base list loops, syntax constraints, and algorithm structure.',
+            duration: 30, status: 'active', questions: [{}, {}, {}]
+        },
+        {
+            id: 'a_demo2', type: 'case', title: 'Systems Architecture Case Study', tag: 'SOFTWARE ENGINEERING',
+            description: 'A comprehensive design problem of a financial tech backend supporting high concurrency transactions.',
+            duration: 45, status: 'active', questions: [{}, {}]
+        },
+        {
+            id: 'a_demo3', type: 'coding', title: 'Advanced Algorithm Optimization', tag: 'ALGORITHMS',
+            description: 'Write code to optimize arrays structure and compute fast targets under 1 second constraints.',
+            duration: 60, status: 'active', questions: [{}]
+        }
+    ]);
+}
+
 // Init
-setView('dashboard');
-document.querySelector('.sidebar-menu li').classList.add('active');
+updateStats();
+switchView('assessments');
