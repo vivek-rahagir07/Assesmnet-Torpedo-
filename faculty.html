@@ -1,153 +1,239 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Torpedo SkillCheck - Faculty</title>
-    <script src="https://unpkg.com/lucide@latest"></script>
-    <link rel="stylesheet" href="faculty.css">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Faculty Portal — Create and manage MCQ, Case-Based, and Coding assessments on Torpedo SkillCheck">
+  <title>Faculty Portal — Torpedo SkillCheck</title>
+  <link rel="stylesheet" href="global.css">
+  <link rel="stylesheet" href="faculty.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
 </head>
 <body>
-    <div id="toast-container" class="toast-container"></div>
-    
-    <nav class="navbar">
-        <div class="logo">
-            <i data-lucide="crosshair"></i>
-            <span>Torpedo SkillCheck</span>
-        </div>
-        <div class="nav-links">
-            <span class="user-profile"><i data-lucide="user"></i> Dr. Sarah Jenkins</span>
-        </div>
-    </nav>
 
-    <main class="container">
-        <!-- Welcome Header Card -->
-        <div class="welcome-card">
-            <div class="welcome-content">
-                <h1>Welcome back, Professor <strong>Dr. Sarah Jenkins</strong> <span class="badge-live"><i data-lucide="radio"></i> Live Monitoring</span></h1>
-                <p>Design academic evaluations, manage anti-cheat regulations, and review AI-powered evaluation metrics.</p>
-            </div>
-            <button class="btn btn-primary" onclick="openCreateModal()"><i data-lucide="plus-circle"></i> Create New Assessment</button>
-        </div>
-
-        <!-- Stats Row -->
-        <div class="stats-row" id="dashboard-stats">
-            <!-- Injected via JS -->
-        </div>
-
-        <!-- Tabs -->
-        <div class="tabs-container">
-            <button class="tab-btn active" id="tab-assessments" onclick="switchView('assessments')"><i data-lucide="file-text"></i> Assessments List</button>
-            <button class="tab-btn" id="tab-reports" onclick="switchView('reports')"><i data-lucide="check-square"></i> Reports & Grading</button>
-            <button class="tab-btn" id="tab-analytics" onclick="switchView('analytics')"><i data-lucide="bar-chart-2"></i> Interactive Analytics</button>
-        </div>
-
-        <!-- Content Area -->
-        <div id="main-content">
-            <!-- Dynamic Content -->
-        </div>
-    </main>
-
-    <!-- Create Assessment Modal -->
-    <div class="modal-overlay" id="create-modal-overlay">
-        <div class="create-modal">
-            <div class="modal-header">
-                <h2>Launch New AI-Grade Assessment</h2>
-                <p>Fill details, select evaluation formats and proctor limits below.</p>
-                <button class="modal-close" onclick="closeCreateModal()"><i data-lucide="x"></i></button>
-            </div>
-            
-            <div class="modal-body" id="create-modal-body">
-                <div class="section-title">2. Assessment Format & Type</div>
-                <div class="type-grid">
-                    <div class="type-card active" id="type-mcq" onclick="setCreateType('mcq')">
-                        <i data-lucide="check-square"></i>
-                        <h3>Multi Choice MCQ</h3>
-                        <p>Single/Multi Core answers</p>
-                    </div>
-                    <div class="type-card" id="type-case" onclick="setCreateType('case')">
-                        <i data-lucide="book-open"></i>
-                        <h3>Case Study Evaluation</h3>
-                        <p>Text prompts & key rubrics</p>
-                    </div>
-                    <div class="type-card" id="type-coding" onclick="setCreateType('coding')">
-                        <i data-lucide="terminal"></i>
-                        <h3>Coding Exam Sandbox</h3>
-                        <p>Auto Compiler and test scenarios</p>
-                    </div>
-                </div>
-
-                <div class="builder-section" id="builder-container">
-                    <!-- Injected dynamically based on type -->
-                </div>
-
-                <div class="section-title">3. Proctoring & Exam Rule Matrix</div>
-                <div class="form-row">
-                    <div class="form-col">
-                        <div class="form-group">
-                            <label>Assessment Title</label>
-                            <input type="text" id="cfg-title" class="form-control" placeholder="E.g. Mid-Term Python Test" required>
-                        </div>
-                    </div>
-                    <div class="form-col">
-                        <div class="form-group">
-                            <label>Category / Tag</label>
-                            <input type="text" id="cfg-tag" class="form-control" placeholder="E.g. COMPUTER SCIENCE">
-                        </div>
-                    </div>
-                </div>
-                <div class="form-group">
-                    <label>Short Description</label>
-                    <textarea id="cfg-desc" class="form-control" rows="2" placeholder="Brief description for students..."></textarea>
-                </div>
-                <div class="form-row">
-                    <div class="form-col">
-                        <div class="form-group">
-                            <label>Access Password</label>
-                            <input type="text" id="cfg-password" class="form-control" placeholder="Enter optional passcode">
-                        </div>
-                    </div>
-                    <div class="form-col">
-                        <div class="form-group">
-                            <label>Duration (Minutes)</label>
-                            <input type="number" id="cfg-duration" class="form-control" value="60">
-                        </div>
-                    </div>
-                    <div class="form-col">
-                        <div class="form-group">
-                            <label>Allowed Cheat Escapes</label>
-                            <input type="number" id="cfg-escapes" class="form-control" value="3">
-                        </div>
-                    </div>
-                </div>
-                
-                <div class="matrix-grid">
-                    <label class="checkbox-card" id="lbl-shuffle">
-                        <input type="checkbox" id="cfg-shuffle" onchange="toggleCheckboxBg(this)">
-                        <span>Shuffle questions and option orders</span>
-                    </label>
-                    <label class="checkbox-card" id="lbl-lock">
-                        <input type="checkbox" id="cfg-lock" onchange="toggleCheckboxBg(this)">
-                        <span>Force locks on previous solved answers</span>
-                    </label>
-                    <label class="checkbox-card checked" id="lbl-strict">
-                        <input type="checkbox" id="cfg-strict" checked onchange="toggleCheckboxBg(this)">
-                        <span>Strict mode (Auto-Submit upon tab blur)</span>
-                    </label>
-                    <label class="checkbox-card checked" id="lbl-active">
-                        <input type="checkbox" id="cfg-active" checked onchange="toggleCheckboxBg(this)">
-                        <span>Set active immediately for students</span>
-                    </label>
-                </div>
-            </div>
-            
-            <div class="modal-footer">
-                <button class="btn btn-outline" onclick="closeCreateModal()">Cancel</button>
-                <button class="btn btn-primary" onclick="publishAssessment()">Publish Assessment</button>
-            </div>
-        </div>
+  <nav class="glass-panel navbar">
+    <div class="nav-brand">
+      <i class="fa-solid fa-shield-halved"></i>
+      <span>Faculty <span style="color:var(--accent-primary)">Portal</span></span>
     </div>
+    <div class="nav-links">
+      <a href="index.html" class="nav-link"><i class="fa-solid fa-arrow-left"></i> Home</a>
+      <button class="theme-toggle-inline" id="theme-toggle" title="Toggle Dark Mode">
+        <i class="fa-solid fa-moon"></i>
+      </button>
+    </div>
+  </nav>
 
-    <script src="faculty.js"></script>
+  <main class="dashboard-container">
+
+    <!-- Sidebar -->
+    <aside class="sidebar glass-panel">
+      <div class="sidebar-header">
+        <i class="fa-solid fa-layer-group" style="color:var(--accent-primary)"></i>
+        <span class="sidebar-title">Create Assessment</span>
+      </div>
+      <ul class="nav-menu">
+        <li class="nav-item active" data-target="mcq-section">
+          <i class="fa-solid fa-list-check"></i> MCQ Based
+        </li>
+        <li class="nav-item" data-target="case-section">
+          <i class="fa-solid fa-file-signature"></i> Case Based
+        </li>
+        <li class="nav-item" data-target="coding-section">
+          <i class="fa-solid fa-code"></i> Coding
+        </li>
+        <li class="nav-item" data-target="logs-section" id="nav-logs">
+          <i class="fa-solid fa-chart-line"></i> Submission Logs
+        </li>
+      </ul>
+    </aside>
+
+    <!-- Main Content -->
+    <section class="content-area glass-panel">
+
+      <!-- =================== MCQ SECTION =================== -->
+      <div id="mcq-section" class="assessment-section active">
+        <div class="section-header">
+          <i class="fa-solid fa-list-check"></i>
+          <h2>MCQ Based Assessment</h2>
+        </div>
+        <p class="section-desc">Upload a PDF containing multiple-choice questions. The system will automatically extract and list them for your review.</p>
+
+        <input type="text" id="mcq-title" class="assessment-title-input" placeholder="Assessment Title (e.g. Biology Quiz — Chapter 3)">
+
+        <!-- Input Mode Toggle -->
+        <div class="input-mode-tabs" id="input-mode-tabs">
+          <button class="mode-tab active" data-mode="pdf" id="tab-pdf">
+            <i class="fa-solid fa-file-pdf"></i> Upload PDF
+          </button>
+          <button class="mode-tab" data-mode="paste" id="tab-paste">
+            <i class="fa-solid fa-paste"></i> Paste Questions
+          </button>
+        </div>
+
+        <!-- PDF Upload Zone -->
+        <div id="upload-zone-wrap">
+          <div class="upload-zone" id="upload-zone">
+            <i class="fa-solid fa-cloud-arrow-up upload-icon"></i>
+            <h3>Drag &amp; Drop your PDF here</h3>
+            <p>Supports standard MCQ format with A. B. C. D. options and "Correct Answer:" line</p>
+            <input type="file" id="file-upload" accept=".pdf" hidden>
+            <button class="btn btn-primary" onclick="document.getElementById('file-upload').click()">
+              <i class="fa-solid fa-folder-open"></i> Browse PDF File
+            </button>
+          </div>
+        </div>
+
+        <!-- Paste Text Zone -->
+        <div id="paste-zone-wrap" class="hidden">
+          <div class="paste-zone">
+            <div class="paste-zone-header">
+              <i class="fa-solid fa-paste" style="color:var(--accent-primary)"></i>
+              <span>Paste your questions below</span>
+            </div>
+            <p class="paste-hint">Accepts any standard MCQ format. Each question should have a number, options A–D, and optionally "Correct Answer: X".</p>
+            <textarea id="paste-input" class="form-control paste-textarea" rows="14" placeholder="1. What is the capital of Australia?
+A. Sydney
+B. Melbourne
+C. Canberra
+D. Perth
+Correct Answer: C
+
+2. Which planet is known as the Red Planet?
+A. Venus
+B. Mars
+C. Jupiter
+D. Mercury
+Correct Answer: B"></textarea>
+            <button class="btn btn-primary mt-2" id="parse-paste-btn" style="width:100%">
+              <i class="fa-solid fa-wand-magic-sparkles"></i> Extract Questions from Text
+            </button>
+          </div>
+        </div>
+
+        <div id="parsing-loader" class="hidden">
+          <div class="spinner"></div>
+          <p>Extracting questions from your PDF...</p>
+        </div>
+
+        <div id="extracted-questions" class="hidden">
+          <h3><i class="fa-solid fa-eye"></i> Review Extracted Questions (<span id="q-count">0</span> found)</h3>
+          <div class="questions-list" id="questions-list"></div>
+          <div class="publish-bar">
+            <p>Only <strong>accepted</strong> questions will be published.</p>
+            <button class="btn btn-primary" id="publish-mcq-btn">
+              <i class="fa-solid fa-rocket"></i> Publish Assessment
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- =================== CASE SECTION =================== -->
+      <div id="case-section" class="assessment-section">
+        <div class="section-header">
+          <i class="fa-solid fa-file-signature"></i>
+          <h2>Case Based Assessment</h2>
+        </div>
+        <p class="section-desc">Paste a case study scenario and add questions that students must answer based on the case.</p>
+
+        <div class="form-group">
+          <label>Assessment Title</label>
+          <input type="text" id="case-title" class="form-control" placeholder="e.g. Business Strategy Case — Startup X">
+        </div>
+
+        <div class="form-group">
+          <label>Case Study Content</label>
+          <textarea id="case-content" class="form-control" rows="7" placeholder="Paste your full case study here. This will be shown to students during the assessment..."></textarea>
+        </div>
+
+        <div class="section-divider"><span><i class="fa-solid fa-circle-question"></i> Questions</span></div>
+
+        <div id="case-questions-container"></div>
+
+        <div class="action-buttons">
+          <button class="btn btn-outline" id="add-case-q-btn"><i class="fa-solid fa-plus"></i> Add Question</button>
+          <button class="btn btn-primary" id="publish-case-btn"><i class="fa-solid fa-rocket"></i> Publish Assessment</button>
+        </div>
+      </div>
+
+      <!-- =================== CODING SECTION =================== -->
+      <div id="coding-section" class="assessment-section">
+        <div class="section-header">
+          <i class="fa-solid fa-code"></i>
+          <h2>Coding Assessment</h2>
+        </div>
+        <p class="section-desc">Add coding problems with sample inputs, expected outputs, and problem descriptions.</p>
+
+        <div class="form-group">
+          <label>Assessment Title</label>
+          <input type="text" id="coding-title-main" class="form-control" placeholder="e.g. Data Structures — Final Round">
+        </div>
+
+        <div class="section-divider"><span><i class="fa-solid fa-terminal"></i> Problems</span></div>
+
+        <div id="coding-questions-container"></div>
+
+        <div class="action-buttons">
+          <button class="btn btn-outline" id="add-coding-q-btn"><i class="fa-solid fa-plus"></i> Add Problem</button>
+          <button class="btn btn-primary" id="publish-coding-btn"><i class="fa-solid fa-rocket"></i> Publish Assessment</button>
+        </div>
+      </div>
+
+      <!-- =================== SUBMISSION LOGS SECTION =================== -->
+      <div id="logs-section" class="assessment-section">
+        <div class="section-header">
+          <i class="fa-solid fa-chart-line"></i>
+          <h2>Student Submission &amp; Proctoring Logs</h2>
+        </div>
+        <p class="section-desc">Review completed student assessments, check proctoring violations, and view scoring breakdowns.</p>
+
+        <div class="logs-stats mb-3">
+          <div class="stat-card glass-panel">
+            <span class="stat-title">Total Submissions</span>
+            <span class="stat-value" id="stats-total">0</span>
+          </div>
+          <div class="stat-card glass-panel">
+            <span class="stat-title">Flagged Attempts</span>
+            <span class="stat-value text-danger" id="stats-flagged">0</span>
+          </div>
+        </div>
+
+        <div class="table-container glass-panel">
+          <table class="logs-table">
+            <thead>
+              <tr>
+                <th>Student</th>
+                <th>Assessment Title</th>
+                <th>Score</th>
+                <th>Proctor Flags</th>
+                <th>Violations Log</th>
+              </tr>
+            </thead>
+            <tbody id="logs-table-body">
+              <!-- Rendered via JS -->
+            </tbody>
+          </table>
+        </div>
+
+        <div class="action-buttons">
+          <button class="btn btn-danger btn-outline btn-sm" id="clear-logs-btn">
+            <i class="fa-solid fa-trash"></i> Clear Submission Logs
+          </button>
+        </div>
+      </div>
+
+    </section>
+  </main>
+
+  <!-- PDF.js -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+  <script>
+    if (typeof pdfjsLib !== 'undefined') {
+      pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+    }
+  </script>
+
+  <script src="main.js?v=4"></script>
+  <script src="faculty.js?v=4"></script>
 </body>
 </html>

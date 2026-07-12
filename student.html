@@ -1,89 +1,207 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Torpedo SkillCheck - Student</title>
-    <script src="https://unpkg.com/lucide@latest"></script>
-    <link rel="stylesheet" href="student.css">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Student Portal — Attempt proctored assessments on Torpedo SkillCheck">
+  <title>Student Portal — Torpedo SkillCheck</title>
+  <link rel="stylesheet" href="global.css">
+  <link rel="stylesheet" href="student.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
 </head>
-<body class="light-theme">
-    <div id="toast-container" class="toast-container"></div>
-    
-    <nav class="navbar">
-        <div class="logo">
-            <i data-lucide="crosshair"></i>
-            <span>Torpedo SkillCheck</span>
-        </div>
-        <div class="nav-links">
-            <a href="#" class="active">Student Dashboard</a>
-            <button id="theme-toggle" class="btn btn-outline" style="padding: 0.5rem;"><i data-lucide="moon"></i></button>
-        </div>
-    </nav>
+<body>
 
-    <main class="container">
-        <header class="page-header">
-            <h1>Welcome back, Student</h1>
-            <p>Ready for your next assessment?</p>
-        </header>
-
-        <section class="dashboard-grid">
-            <div class="card stat-card">
-                <div class="stat-icon"><i data-lucide="activity"></i></div>
-                <div class="stat-info"><h3>Active</h3><p id="active-count">0</p></div>
-            </div>
-            <div class="card stat-card">
-                <div class="stat-icon"><i data-lucide="check-circle"></i></div>
-                <div class="stat-info"><h3>Completed</h3><p id="completed-count">0</p></div>
-            </div>
-        </section>
-
-        <section class="assessments-section">
-            <div class="tabs">
-                <button class="tab-button active" onclick="switchTab('available')">Available Assessments</button>
-                <button class="tab-button" onclick="switchTab('completed')">Completed</button>
-            </div>
-            <div id="available" class="tab-content active">
-                <div class="assessments-grid" id="available-list"></div>
-            </div>
-            <div id="completed" class="tab-content">
-                <div class="assessments-grid" id="completed-list"></div>
-            </div>
-        </section>
-    </main>
-
-    <div id="assessment-player" class="player-overlay hidden">
-        <header class="player-header">
-            <h2 id="player-title">Assessment</h2>
-            <div style="display: flex; gap: 1rem; align-items: center;">
-                <div id="player-timer" style="font-weight: bold; font-size: 1.25rem; font-family: monospace;">00:00</div>
-                <button class="btn btn-danger" onclick="submitAssessment()">Submit</button>
-            </div>
-        </header>
-        <div class="player-body">
-            <aside class="question-palette">
-                <h3>Questions</h3>
-                <div class="palette-grid" id="palette-grid"></div>
-            </aside>
-            <main class="question-area">
-                <div class="question-content" id="question-content"></div>
-                <div class="question-actions">
-                    <button class="btn btn-outline" id="btn-prev" onclick="prevQuestion()">Previous</button>
-                    <button class="btn btn-outline" id="btn-mark" onclick="toggleMark()">Mark for Review</button>
-                    <button class="btn btn-primary" id="btn-next" onclick="nextQuestion()">Next</button>
-                </div>
-            </main>
-        </div>
+  <nav class="glass-panel navbar">
+    <div class="nav-brand">
+      <i class="fa-solid fa-shield-halved"></i>
+      <span>Student <span style="color:var(--success)">Portal</span></span>
     </div>
-
-    <div id="violation-modal" class="modal hidden">
-        <div class="modal-content">
-            <h3 style="color: var(--danger-color); margin-bottom: 1rem;">Warning</h3>
-            <p id="violation-msg" style="margin-bottom: 1rem;">Suspicious activity detected.</p>
-            <button class="btn btn-primary" onclick="document.getElementById('violation-modal').classList.add('hidden')">I Understand</button>
-        </div>
+    <div id="status-indicators">
+      <span class="badge badge-success"><i class="fa-solid fa-shield-halved"></i> Proctored</span>
+      <span class="badge badge-danger hidden" id="flag-counter"><i class="fa-solid fa-flag"></i> Flags: 0</span>
     </div>
+  </nav>
 
-    <script src="student.js"></script>
+  <!-- ======= VIEW 1: Assessment List ======= -->
+  <div class="student-wrapper" id="view-list">
+    <div class="list-card glass-panel animate-fade-in">
+      <h2><i class="fa-solid fa-inbox" style="color:var(--accent-primary)"></i> Available Assessments</h2>
+      <p class="section-desc">Select an assessment below to begin. Strict proctoring rules apply once you start.</p>
+      <div id="assessments-container" class="assessment-grid"></div>
+      <a href="index.html" class="btn btn-outline" style="margin-top: 1rem;">
+        <i class="fa-solid fa-arrow-left"></i> Back to Home
+      </a>
+    </div>
+  </div>
+
+  <!-- ======= VIEW 1.5: Pre-Exam System Check ======= -->
+  <div class="student-wrapper hidden" id="view-syscheck">
+    <div class="pre-card glass-panel animate-fade-in" style="max-width: 600px;">
+      <h2><i class="fa-solid fa-screwdriver-wrench" style="color:var(--accent-primary)"></i> Pre-Exam System Check</h2>
+      <p class="section-desc">We are verifying your hardware and connection parameters before starting the test.</p>
+      
+      <div class="syscheck-list">
+        <div class="syscheck-item" id="check-camera">
+          <div class="syscheck-info">
+            <i class="fa-solid fa-camera check-icon"></i>
+            <span>Webcam &amp; Feed Authorisation</span>
+          </div>
+          <span class="syscheck-status"><i class="fa-solid fa-circle-notch fa-spin"></i> Checking...</span>
+        </div>
+        <div class="syscheck-item" id="check-network">
+          <div class="syscheck-info">
+            <i class="fa-solid fa-wifi check-icon"></i>
+            <span>Network Latency Check</span>
+          </div>
+          <span class="syscheck-status"><i class="fa-solid fa-circle-notch fa-spin"></i> Checking...</span>
+        </div>
+        <div class="syscheck-item" id="check-screen">
+          <div class="syscheck-info">
+            <i class="fa-solid fa-display check-icon"></i>
+            <span>Resolution &amp; Geometry Test</span>
+          </div>
+          <span class="syscheck-status"><i class="fa-solid fa-circle-notch fa-spin"></i> Checking...</span>
+        </div>
+      </div>
+
+      <div id="syscheck-video-container" class="hidden mt-3">
+        <video id="syscheck-preview" autoplay muted playsinline style="width:100%; border-radius:var(--radius-md); border:1px solid var(--glass-border); transform: scaleX(-1);"></video>
+      </div>
+
+      <button class="btn btn-primary btn-block mt-3" id="syscheck-next-btn" disabled>
+        Proceed to Instructions <i class="fa-solid fa-arrow-right"></i>
+      </button>
+    </div>
+  </div>
+
+  <!-- ======= VIEW 2: Pre-Assessment Instructions ======= -->
+  <div class="student-wrapper hidden" id="view-pre">
+    <div class="pre-card glass-panel animate-fade-in">
+      <div class="badge badge-warning" style="margin-bottom: 1rem">
+        <i class="fa-solid fa-clock"></i>
+        <span id="pre-type-badge">MCQ Assessment</span>
+      </div>
+      <h2 id="pre-title">Assessment Title</h2>
+      <p id="pre-meta" style="margin: 0.4rem 0 0; font-size: 0.9rem;"></p>
+
+      <div class="rules-box mt-3">
+        <h3><i class="fa-solid fa-triangle-exclamation" style="color:var(--warning)"></i> Proctoring Rules</h3>
+        <ul>
+          <li>This assessment runs in <strong>full-screen mode</strong>.</li>
+          <li>Switching tabs or minimizing will result in a <strong>flag</strong>.</li>
+          <li>Losing focus (clicking outside) will also be flagged.</li>
+          <li><strong>3 violations</strong> will auto-submit your assessment.</li>
+          <li>All flags are recorded and visible to your faculty.</li>
+        </ul>
+      </div>
+
+      <button class="btn btn-primary btn-block mt-3" id="start-btn">
+        <i class="fa-solid fa-play"></i> Start Assessment in Full Screen
+      </button>
+      <button class="btn btn-outline btn-block mt-2" id="back-btn">
+        <i class="fa-solid fa-arrow-left"></i> Cancel
+      </button>
+    </div>
+  </div>
+
+  <!-- ======= VIEW 3: Assessment Player ======= -->
+  <div class="student-wrapper hidden" id="view-player">
+    <div class="player-layout">
+      <!-- Question Panel -->
+      <div class="question-area glass-panel">
+        <div class="question-header">
+          <span class="question-tracker" id="question-tracker">Question 1 of 1</span>
+          <div class="timer-badge" id="timer-badge">
+            <i class="fa-regular fa-clock"></i>
+            <span id="time-left">60:00</span>
+          </div>
+        </div>
+
+        <div id="dynamic-q-content">
+          <!-- Rendered by JS -->
+        </div>
+
+        <div class="player-actions">
+          <button class="btn btn-outline" id="prev-btn"><i class="fa-solid fa-arrow-left"></i> Previous</button>
+          <button class="btn btn-primary" id="next-btn">Next <i class="fa-solid fa-arrow-right"></i></button>
+        </div>
+      </div>
+
+      <!-- Palette Sidebar -->
+      <div class="nav-sidebar glass-panel">
+        <!-- Live Proctoring PIP Container -->
+        <div id="proctor-feed-container" class="mb-3">
+          <div class="proctor-header">
+            <span class="rec-dot"></span>
+            <span>PROCTOR FEED (LIVE)</span>
+          </div>
+          <div class="proctor-video-wrap">
+            <video id="proctor-video" autoplay muted playsinline></video>
+            <div id="proctor-simulation" class="hidden">
+              <div class="scanner-line"></div>
+              <div class="target-box"></div>
+              <i class="fa-solid fa-face-viewfinder scan-icon"></i>
+            </div>
+          </div>
+          <div class="proctor-status">
+            <span>Status: <strong id="proctor-status-txt">Secure</strong></span>
+            <span id="proctor-detection">Target: Focused</span>
+          </div>
+        </div>
+
+        <h3>Question Palette</h3>
+        <div class="q-palette" id="q-palette"></div>
+
+        <div class="palette-legend">
+          <div class="legend-item">
+            <div class="legend-dot" style="background:var(--accent-primary)"></div>
+            <span>Current</span>
+          </div>
+          <div class="legend-item">
+            <div class="legend-dot" style="background:var(--success)"></div>
+            <span>Answered</span>
+          </div>
+          <div class="legend-item">
+            <div class="legend-dot" style="background:var(--glass-bg-strong); border:1.5px solid var(--glass-border)"></div>
+            <span>Not Visited</span>
+          </div>
+        </div>
+
+        <button class="btn btn-danger btn-block" id="submit-btn">
+          <i class="fa-solid fa-paper-plane"></i> Submit Assessment
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ======= Anti-Cheat Warning Modal ======= -->
+  <div class="warning-overlay hidden" id="warning-modal">
+    <div class="warning-card">
+      <i class="fa-solid fa-triangle-exclamation warning-icon"></i>
+      <h2 style="color: var(--danger); margin-bottom: 0.75rem;">Violation Detected!</h2>
+      <p id="warning-reason" style="margin-bottom: 0.5rem; color: var(--text-secondary); font-size: 0.95rem;"></p>
+      <p style="margin-bottom: 2rem; font-size: 0.85rem; color: var(--text-secondary);">
+        This action has been <strong>flagged and logged</strong>. <br>
+        <span id="flags-remaining-text"></span>
+      </p>
+      <button class="btn btn-primary" id="resume-btn">
+        <i class="fa-solid fa-expand"></i> Return to Full Screen
+      </button>
+    </div>
+  </div>
+
+  <!-- ======= Results Screen ======= -->
+  <div class="student-wrapper hidden" id="view-results">
+    <div class="pre-card glass-panel animate-fade-in text-center">
+      <i class="fa-solid fa-circle-check" style="font-size:4rem; color:var(--success); display:block; margin-bottom:1rem;"></i>
+      <h2>Assessment Submitted!</h2>
+      <p id="results-summary" style="margin: 1rem 0;"></p>
+      <div id="results-score" style="font-size: 2.5rem; font-weight: 800; color: var(--accent-primary); margin: 1.5rem 0;"></div>
+      <a href="index.html" class="btn btn-primary mt-3"><i class="fa-solid fa-home"></i> Return Home</a>
+    </div>
+  </div>
+
+  <script src="main.js?v=4"></script>
+  <script src="student.js?v=4"></script>
 </body>
 </html>

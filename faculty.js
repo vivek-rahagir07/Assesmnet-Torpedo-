@@ -1,359 +1,601 @@
-function getStorage(key) { return JSON.parse(localStorage.getItem(key) || '[]'); }
-function setStorage(key, data) { localStorage.setItem(key, JSON.stringify(data)); }
-function showToast(msg) {
-    const toast = document.createElement('div');
-    toast.className = 'toast'; toast.innerHTML = `<i data-lucide="check-circle"></i> ${msg}`;
-    document.getElementById('toast-container').appendChild(toast);
-    lucide.createIcons();
-    setTimeout(() => toast.remove(), 3000);
-}
+/* =====================================================
+   FACULTY PORTAL — JS
+   Fully functional: PDF parsing, MCQ, Case, Coding
+   ===================================================== */
 
-let currentType = 'mcq';
-let questionsList = [];
+document.addEventListener('DOMContentLoaded', () => {
 
-// Initialize Dashboard Stats
-function updateStats() {
-    const assessments = getStorage('ts_assessments');
-    const attempts = getStorage('ts_attempts');
-    const activeCount = assessments.filter(a => a.status === 'active').length;
-    const draftsCount = assessments.filter(a => a.status === 'draft').length;
-    const totalCount = assessments.length;
-    const attemptsCount = attempts.length;
-    
-    // Calculate average risk (mock logic: violations / attempts)
-    const violations = getStorage('ts_violation_logs');
-    let risk = 0;
-    if (attemptsCount > 0) {
-        risk = Math.min(Math.round((violations.length / attemptsCount) * 100), 100);
-    }
+  // =====================================================
+  // 1. SIDEBAR NAVIGATION
+  // =====================================================
+  const navItems = document.querySelectorAll('.nav-item');
+  const sections = document.querySelectorAll('.assessment-section');
 
-    const statsRow = document.getElementById('dashboard-stats');
-    if(statsRow) {
-        statsRow.innerHTML = `
-            <div class="stat-card stat-total">
-                <h4>Total Exams</h4>
-                <div class="val">${totalCount}</div>
-                <div class="desc"><i data-lucide="database"></i> Repository</div>
-            </div>
-            <div class="stat-card stat-active">
-                <h4>Active Now</h4>
-                <div class="val">${activeCount}</div>
-                <div class="desc"><i data-lucide="activity"></i> Real-time running</div>
-            </div>
-            <div class="stat-card stat-drafts">
-                <h4>Drafts</h4>
-                <div class="val">${draftsCount}</div>
-                <div class="desc"><i data-lucide="edit-3"></i> Edit mode</div>
-            </div>
-            <div class="stat-card stat-attempts">
-                <h4>Total Attempts</h4>
-                <div class="val">${attemptsCount}</div>
-                <div class="desc"><i data-lucide="users"></i> Finished papers</div>
-            </div>
-            <div class="stat-card stat-risk">
-                <h4>Average Proctor Risk</h4>
-                <div class="val">${risk}%</div>
-                <div class="desc"><i data-lucide="alert-triangle"></i> Violation alerts</div>
-            </div>
-        `;
-        lucide.createIcons();
-    }
-}
+  navItems.forEach(item => {
+    item.addEventListener('click', () => {
+      navItems.forEach(n => n.classList.remove('active'));
+      sections.forEach(s => { s.classList.remove('active'); s.style.display = 'none'; });
 
-window.switchView = (view) => {
-    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
-    document.getElementById(`tab-${view}`).classList.add('active');
-    
-    const main = document.getElementById('main-content');
-    
-    if (view === 'assessments') {
-        const assessments = getStorage('ts_assessments');
-        
-        let gridHtml = assessments.map(a => {
-            const iconMap = { mcq: 'check-square', case: 'book-open', coding: 'terminal' };
-            const typeMap = { mcq: 'MCQ', case: 'CASE', coding: 'CODE' };
-            const tag = a.tag || 'GENERAL';
-            const isActive = a.status === 'active';
-            
-            return `
-            <div class="a-card">
-                <div class="a-body">
-                    <div class="a-header">
-                        <span class="a-tag">${tag}</span>
-                        <div class="a-status ${isActive ? 'active' : 'draft'}">
-                            <div class="dot"></div> ${isActive ? 'Active' : 'Draft'}
-                        </div>
-                    </div>
-                    <h3 class="a-title">${a.title}</h3>
-                    <p class="a-desc">${a.description || 'No description provided.'}</p>
-                    
-                    <div class="a-meta-box">
-                        <div class="a-type"><i data-lucide="${iconMap[a.type]}"></i> ${typeMap[a.type]}</div>
-                        <div class="a-qcount">Questions: <strong>${a.questions?.length || 0}</strong></div>
-                    </div>
-                </div>
-                <div class="a-footer">
-                    <div class="a-time"><i data-lucide="clock"></i> ${a.duration} mins</div>
-                    <div class="a-actions">
-                        <button class="btn-icon"><i data-lucide="eye"></i></button>
-                        <button class="btn-icon danger" onclick="deleteAssessment('${a.id}')"><i data-lucide="trash-2"></i></button>
-                    </div>
-                </div>
-            </div>
-            `;
-        }).join('');
-
-        if(assessments.length === 0) {
-            gridHtml = `<div style="grid-column: 1 / -1; text-align:center; padding: 4rem; color: var(--text-secondary);">No assessments found. Create one to get started.</div>`;
-        }
-
-        main.innerHTML = `
-            <div class="section-header">
-                <h2>Active & Draft Evaluations</h2>
-                <p>Showing automatic list from Storage Service</p>
-            </div>
-            <div class="assessments-grid">
-                ${gridHtml}
-            </div>
-        `;
-    } else if (view === 'reports') {
-        main.innerHTML = `<div class="section-header"><h2>Reports & Grading</h2></div><p style="color:var(--text-secondary);">Student reports and detailed grading will appear here.</p>`;
-    } else if (view === 'analytics') {
-        main.innerHTML = `<div class="section-header"><h2>Interactive Analytics</h2></div><p style="color:var(--text-secondary);">Charts and insights will appear here.</p>`;
-    }
-    lucide.createIcons();
-};
-
-window.deleteAssessment = (id) => {
-    if(confirm('Are you sure you want to delete this assessment?')) {
-        let assessments = getStorage('ts_assessments');
-        assessments = assessments.filter(a => a.id !== id);
-        setStorage('ts_assessments', assessments);
-        updateStats();
-        switchView('assessments');
-        showToast('Assessment deleted');
-    }
-};
-
-// --- Create Modal Logic ---
-window.openCreateModal = () => {
-    document.getElementById('create-modal-overlay').classList.add('active');
-    setCreateType('mcq');
-    document.getElementById('cfg-title').value = '';
-    document.getElementById('cfg-desc').value = '';
-    document.getElementById('cfg-tag').value = '';
-};
-
-window.closeCreateModal = () => {
-    document.getElementById('create-modal-overlay').classList.remove('active');
-};
-
-window.setCreateType = (type) => {
-    currentType = type;
-    document.querySelectorAll('.type-card').forEach(c => c.classList.remove('active'));
-    document.getElementById('type-' + type).classList.add('active');
-    
-    questionsList = [];
-    renderBuilder();
-};
-
-window.toggleCheckboxBg = (el) => {
-    const parent = el.closest('.checkbox-card');
-    if (el.checked) parent.classList.add('checked');
-    else parent.classList.remove('checked');
-};
-
-function renderBuilder() {
-    const container = document.getElementById('builder-container');
-    
-    let headerTitle = '';
-    let addBtn = '';
-    
-    if (currentType === 'mcq') {
-        headerTitle = 'MCQ Question Bank Generator';
-        addBtn = `<button class="btn btn-dark" onclick="addQuestionUI()"><i data-lucide="plus"></i> Add Question</button>`;
-    } else if (currentType === 'case') {
-        headerTitle = 'Case Study Content & Questions';
-        addBtn = `<button class="btn btn-dark" onclick="addQuestionUI()"><i data-lucide="plus"></i> Add Case Question</button>`;
-    } else if (currentType === 'coding') {
-        headerTitle = 'Coding Problem Configurator';
-        addBtn = `<button class="btn btn-dark" onclick="addQuestionUI()"><i data-lucide="plus"></i> Add Test Case</button>`;
-    }
-
-    container.innerHTML = `
-        <div class="builder-header">
-            <h4>${headerTitle}</h4>
-            ${addBtn}
-        </div>
-        ${currentType === 'case' ? `
-            <div class="form-group">
-                <label>Case Study Scenario *</label>
-                <textarea id="case-scenario" class="form-control" rows="4" placeholder="Enter the rich text case study scenario..."></textarea>
-            </div>
-        ` : ''}
-        <div id="questions-wrapper"></div>
-    `;
-    
-    if (currentType === 'mcq' || currentType === 'case') {
-        addQuestionUI(); // Add initial question
-    } else if (currentType === 'coding') {
-        renderCodingUI();
-    }
-    lucide.createIcons();
-}
-
-window.addQuestionUI = () => {
-    if (currentType === 'coding') return; // Handled separately
-
-    const id = 'q_' + Date.now();
-    questionsList.push(id);
-    
-    const wrapper = document.getElementById('questions-wrapper');
-    const box = document.createElement('div');
-    box.className = 'q-box';
-    box.id = 'box_' + id;
-    box.innerHTML = `
-        <button class="q-delete" onclick="removeQuestion('${id}')"><i data-lucide="trash-2"></i></button>
-        <div class="form-row">
-            <div class="form-col">
-                <div class="form-group">
-                    <label>Question Text *</label>
-                    <input type="text" id="text_${id}" class="form-control" placeholder="Question prompt">
-                </div>
-            </div>
-            <div class="form-col-small">
-                <div class="form-group">
-                    <label>Marks weightage</label>
-                    <input type="number" id="marks_${id}" class="form-control" value="2.0" step="0.5">
-                </div>
-            </div>
-            <div class="form-col-small">
-                <div class="form-group">
-                    <label>Negative penalty</label>
-                    <input type="number" id="neg_${id}" class="form-control" value="0.5" step="0.1">
-                </div>
-            </div>
-        </div>
-        <div class="form-row">
-            <div class="form-col"><div class="form-group"><label>Option A *</label><input type="text" id="optA_${id}" class="form-control" placeholder="Option A"></div></div>
-            <div class="form-col"><div class="form-group"><label>Option B *</label><input type="text" id="optB_${id}" class="form-control" placeholder="Option B"></div></div>
-            <div class="form-col"><div class="form-group"><label>Option C</label><input type="text" id="optC_${id}" class="form-control" placeholder="Option C"></div></div>
-            <div class="form-col"><div class="form-group"><label>Option D</label><input type="text" id="optD_${id}" class="form-control" placeholder="Option D"></div></div>
-        </div>
-        <div class="form-group" style="margin-bottom:0;">
-            <label>Correct Answer Key (Matches option text precisely) *</label>
-            <input type="text" id="ans_${id}" class="form-control" placeholder="Type the correct option value">
-        </div>
-    `;
-    wrapper.appendChild(box);
-    lucide.createIcons();
-};
-
-window.removeQuestion = (id) => {
-    questionsList = questionsList.filter(q => q !== id);
-    document.getElementById('box_' + id).remove();
-};
-
-function renderCodingUI() {
-    const wrapper = document.getElementById('questions-wrapper');
-    const id = 'q_coding_1';
-    questionsList = [id];
-    
-    wrapper.innerHTML = `
-        <div class="q-box" id="box_${id}">
-            <div class="form-group">
-                <label>Problem Statement *</label>
-                <textarea id="code-prob" class="form-control" rows="3" placeholder="Define the problem..."></textarea>
-            </div>
-            <div class="form-row">
-                <div class="form-col">
-                    <div class="form-group">
-                        <label>Allowed Language</label>
-                        <select id="code-lang" class="form-control"><option>Python</option><option>JavaScript</option><option>Java</option></select>
-                    </div>
-                </div>
-                <div class="form-col">
-                    <div class="form-group"><label>Marks weightage</label><input type="number" id="code-marks" class="form-control" value="10"></div>
-                </div>
-            </div>
-        </div>
-    `;
-}
-
-window.publishAssessment = () => {
-    const title = document.getElementById('cfg-title').value || `New ${currentType.toUpperCase()} Assessment`;
-    const tag = document.getElementById('cfg-tag').value || 'GENERAL';
-    const desc = document.getElementById('cfg-desc').value || '';
-    const duration = parseInt(document.getElementById('cfg-duration').value) || 60;
-    const violations = parseInt(document.getElementById('cfg-escapes').value) || 3;
-    const isActive = document.getElementById('cfg-active').checked;
-    
-    let finalQs = [];
-
-    if (currentType === 'mcq' || currentType === 'case') {
-        finalQs = questionsList.map(id => {
-            const text = document.getElementById(`text_${id}`).value;
-            const ans = document.getElementById(`ans_${id}`).value;
-            const marks = parseFloat(document.getElementById(`marks_${id}`).value) || 2;
-            return {
-                id, type: 'mcq', marks, text,
-                options: [
-                    { id: 'oA', text: document.getElementById(`optA_${id}`).value, isCorrect: document.getElementById(`optA_${id}`).value === ans },
-                    { id: 'oB', text: document.getElementById(`optB_${id}`).value, isCorrect: document.getElementById(`optB_${id}`).value === ans },
-                    { id: 'oC', text: document.getElementById(`optC_${id}`).value, isCorrect: document.getElementById(`optC_${id}`).value === ans },
-                    { id: 'oD', text: document.getElementById(`optD_${id}`).value, isCorrect: document.getElementById(`optD_${id}`).value === ans }
-                ]
-            };
-        });
-    } else if (currentType === 'coding') {
-        finalQs = [{
-            id: 'q_coding_1', type: 'coding',
-            marks: parseInt(document.getElementById('code-marks')?.value) || 10,
-            text: document.getElementById('code-prob')?.value || ''
-        }];
-    }
-
-    const assessments = getStorage('ts_assessments');
-    assessments.push({
-        id: 'a_' + Date.now(),
-        type: currentType,
-        title: title,
-        tag: tag,
-        description: desc,
-        duration: duration,
-        status: isActive ? 'active' : 'draft',
-        settings: { maxViolations: violations },
-        questions: finalQs
+      item.classList.add('active');
+      const target = document.getElementById(item.getAttribute('data-target'));
+      if (target) { target.classList.add('active'); target.style.display = 'block'; }
     });
-    setStorage('ts_assessments', assessments);
-    
-    showToast('Assessment saved successfully!');
-    closeCreateModal();
-    updateStats();
-    switchView('assessments');
-};
+  });
 
-// Seed mock data if empty for demo
-if (getStorage('ts_assessments').length === 0) {
-    setStorage('ts_assessments', [
-        {
-            id: 'a_demo1', type: 'mcq', title: 'Mid-Term Python and Logic Test', tag: 'COMPUTER SCIENCE',
-            description: 'Proctored mid-term examining base list loops, syntax constraints, and algorithm structure.',
-            duration: 30, status: 'active', questions: [{}, {}, {}]
-        },
-        {
-            id: 'a_demo2', type: 'case', title: 'Systems Architecture Case Study', tag: 'SOFTWARE ENGINEERING',
-            description: 'A comprehensive design problem of a financial tech backend supporting high concurrency transactions.',
-            duration: 45, status: 'active', questions: [{}, {}]
-        },
-        {
-            id: 'a_demo3', type: 'coding', title: 'Advanced Algorithm Optimization', tag: 'ALGORITHMS',
-            description: 'Write code to optimize arrays structure and compute fast targets under 1 second constraints.',
-            duration: 60, status: 'active', questions: [{}]
+  // =====================================================
+  // 2. MCQ SECTION — PDF UPLOAD & PARSING
+  // =====================================================
+  const fileUpload   = document.getElementById('file-upload');
+  const uploadZone   = document.getElementById('upload-zone');
+  const loader       = document.getElementById('parsing-loader');
+  const extractedBox = document.getElementById('extracted-questions');
+  const questionsList = document.getElementById('questions-list');
+  const qCountEl     = document.getElementById('q-count');
+  const publishMcqBtn = document.getElementById('publish-mcq-btn');
+
+  // Input Mode Toggles
+  const tabPdf = document.getElementById('tab-pdf');
+  const tabPaste = document.getElementById('tab-paste');
+  const uploadZoneWrap = document.getElementById('upload-zone-wrap');
+  const pasteZoneWrap = document.getElementById('paste-zone-wrap');
+  const pasteInput = document.getElementById('paste-input');
+  const parsePasteBtn = document.getElementById('parse-paste-btn');
+
+  tabPdf.addEventListener('click', () => {
+    tabPdf.classList.add('active');
+    tabPaste.classList.remove('active');
+    uploadZoneWrap.classList.remove('hidden');
+    pasteZoneWrap.classList.add('hidden');
+  });
+
+  tabPaste.addEventListener('click', () => {
+    tabPaste.classList.add('active');
+    tabPdf.classList.remove('active');
+    pasteZoneWrap.classList.remove('hidden');
+    uploadZoneWrap.classList.add('hidden');
+  });
+
+  parsePasteBtn.addEventListener('click', () => {
+    const rawText = pasteInput.value.trim();
+    if (!rawText) {
+      window.Toast.show('Please paste some questions first.', 'error');
+      return;
+    }
+    const parsed = parseQuestionsFromText(rawText);
+    if (parsed.length > 0) {
+      renderParsedQuestions(parsed);
+      pasteZoneWrap.classList.add('hidden');
+      extractedBox.classList.remove('hidden');
+      window.Toast.show(`✅ ${parsed.length} questions parsed!`);
+    } else {
+      window.Toast.show('No questions could be framed from the text. Please check the format.', 'error');
+    }
+  });
+
+  let currentMcqData = [];
+
+  // Drag-and-Drop
+  uploadZone.addEventListener('dragover',  e => { e.preventDefault(); uploadZone.classList.add('dragover'); });
+  uploadZone.addEventListener('dragleave', () => uploadZone.classList.remove('dragover'));
+  uploadZone.addEventListener('drop', e => {
+    e.preventDefault();
+    uploadZone.classList.remove('dragover');
+    const file = e.dataTransfer.files[0];
+    if (file) handleFileUpload(file);
+  });
+
+  fileUpload.addEventListener('change', e => {
+    if (e.target.files[0]) handleFileUpload(e.target.files[0]);
+  });
+
+  // Click on zone to open file
+  uploadZone.addEventListener('click', e => {
+    if (e.target.closest('button')) return; // Don't double-trigger Browse button
+    fileUpload.click();
+  });
+
+  function handleFileUpload(file) {
+    if (file.type !== 'application/pdf') {
+      window.Toast.show('Please upload a PDF file.', 'error');
+      return;
+    }
+    uploadZone.classList.add('hidden');
+    loader.classList.remove('hidden');
+
+    const reader = new FileReader();
+    reader.onload = async function () {
+      try {
+        const typedarray = new Uint8Array(this.result);
+        const pdfDoc = await pdfjsLib.getDocument({ data: typedarray }).promise;
+        let fullText = '';
+
+        for (let i = 1; i <= pdfDoc.numPages; i++) {
+          const page = await pdfDoc.getPage(i);
+          const content = await page.getTextContent();
+          // Join with space but preserve line-breaks using transform data
+          const pageText = content.items.map(item => item.str).join(' ');
+          fullText += pageText + '\n';
         }
-    ]);
-}
 
-// Init
-updateStats();
-switchView('assessments');
+        console.log('--- PDF TEXT ---\n', fullText, '\n--- END ---');
+
+        const parsed = parseQuestionsFromText(fullText);
+        console.log('Parsed:', parsed);
+
+        loader.classList.add('hidden');
+        if (parsed.length > 0) {
+          renderParsedQuestions(parsed);
+          extractedBox.classList.remove('hidden');
+          window.Toast.show(`✅ ${parsed.length} questions extracted!`);
+        } else {
+          uploadZone.classList.remove('hidden');
+          window.Toast.show('No questions found. Check the PDF format.', 'error');
+        }
+      } catch (err) {
+        console.error(err);
+        loader.classList.add('hidden');
+        uploadZone.classList.remove('hidden');
+        window.Toast.show('Error reading PDF: ' + err.message, 'error');
+      }
+    };
+    reader.readAsArrayBuffer(file);
+  }
+
+  // =====================================================
+  // UNIVERSAL MCQ PARSER — handles virtually any format
+  // Strategies:
+  //   1. Line-by-line state machine (most reliable)
+  //   2. Fallback: inline regex splitting
+  // =====================================================
+  function parseQuestionsFromText(rawText) {
+    // Normalise line endings
+    let text = rawText
+      .replace(/\r\n/g, '\n')
+      .replace(/\r/g, '\n')
+      // pdf.js sometimes packs everything in one line — detect this
+      // by looking for consecutive question numbers and splitting on them
+      .replace(/(\d+[.)][\s])/g, '\n$1')   // 1. → newline before
+      .replace(/([A-D][.)][\s])/g, '\n$1') // A. / A) → newline before (keep letter)
+      .replace(/Correct\s+Answer/gi, '\nCorrect Answer') // ensure on new line
+      .replace(/Answer\s*:/gi, '\nAnswer:');
+
+    console.log('Normalised text:\n', text);
+
+    const lines = text.split('\n').map(l => l.trim()).filter(l => l.length > 0);
+    const questions = [];
+
+    // State
+    let state = 'idle'; // 'idle' | 'question' | 'options'
+    let currentQ   = null;
+    let currentOpts = [];
+    let currentAns = -1;
+    let qBuffer    = [];
+
+    const isQuestionStart = (line) =>
+      /^(?:Q\.?\s*)?\d+\s*[.)][\s]/i.test(line) || /^(?:Q\.?\s*)?\d+\s*[.)]$/.test(line);
+
+    const isOptionLine = (line) =>
+      /^\(?[A-Da-d]\s*[.)][\s]/i.test(line) || /^\(?[A-Da-d]\s*[.)]$/.test(line);
+
+    const isAnswerLine = (line) =>
+      /^(?:Correct\s+Answer|Answer)\s*[:\-]/i.test(line);
+
+    const extractOptionLetter = (line) => {
+      const m = line.match(/^\(?([A-Da-d])\s*[.)][\s]*(.*)/is);
+      return m ? { letter: m[1].toLowerCase(), text: m[2].trim() } : null;
+    };
+
+    const extractAnswerLetter = (line) => {
+      const m = line.match(/(?:Correct\s+Answer|Answer)\s*[:\-]?\s*\(?([A-Da-d])\b/i);
+      return m ? m[1].toLowerCase() : null;
+    };
+
+    const stripQNumber = (line) =>
+      line.replace(/^(?:Q\.?\s*)?\d+\s*[.)]\s*/, '').trim();
+
+    const finishQuestion = () => {
+      if (currentQ && currentOpts.length >= 2) {
+        questions.push({
+          q:        currentQ,
+          opts:     currentOpts,
+          ans:      currentAns >= 0 ? currentAns : 0,
+          accepted: true
+        });
+      }
+      currentQ    = null;
+      currentOpts = [];
+      currentAns  = -1;
+      qBuffer     = [];
+      state       = 'idle';
+    };
+
+    for (const line of lines) {
+      // ---- Answer line — can appear anywhere ----
+      if (isAnswerLine(line)) {
+        const letter = extractAnswerLetter(line);
+        if (letter) currentAns = 'abcd'.indexOf(letter);
+        // After answer, likely moving to next question soon
+        if (currentQ && currentOpts.length >= 2) {
+          // don't finish yet — might be an inline block, next Q start will flush
+        }
+        continue;
+      }
+
+      // ---- New question start ----
+      if (isQuestionStart(line)) {
+        finishQuestion(); // flush previous
+        state = 'question';
+        qBuffer = [stripQNumber(line)];
+        continue;
+      }
+
+      // ---- Option line ----
+      if (isOptionLine(line)) {
+        if (state === 'question') {
+          // Finalise question text from buffer
+          currentQ = qBuffer.join(' ').trim();
+          qBuffer  = [];
+          state    = 'options';
+        }
+        const opt = extractOptionLetter(line);
+        if (opt && opt.text.length > 0 && currentOpts.length < 4) {
+          currentOpts.push(opt.text);
+        }
+        continue;
+      }
+
+      // ---- Continuation of question text ----
+      if (state === 'question') {
+        qBuffer.push(line);
+        continue;
+      }
+
+      // ---- Continuation of last option (multi-word option) ----
+      if (state === 'options' && currentOpts.length > 0) {
+        // Only append if it doesn't look like a new standalone element
+        currentOpts[currentOpts.length - 1] += ' ' + line;
+        continue;
+      }
+    }
+
+    finishQuestion(); // flush final question
+
+    // ---- FALLBACK: If state-machine got 0, try inline splitter ----
+    if (questions.length === 0) {
+      console.warn('State-machine got 0 questions — trying inline fallback parser');
+      return fallbackInlineParser(rawText);
+    }
+
+    return questions;
+  }
+
+  // Fallback: treats the whole text as one long string and splits on numbers
+  function fallbackInlineParser(rawText) {
+    const text = rawText.replace(/[\r\n\t]+/g, ' ').replace(/\s{2,}/g, ' ');
+    const questions = [];
+    // Split on question-number boundaries
+    const parts = text.split(/(?=\b\d{1,3}\s*[.)][\s])/);
+
+    for (const part of parts) {
+      if (part.trim().length < 20) continue;
+      const clean = part.replace(/^\d+\s*[.)]\s*/, '').trim();
+
+      // Find where options start
+      const optIdx = clean.search(/\b[A-Da-d]\s*[.)]\s/);
+      if (optIdx < 5) continue;
+
+      const qText = clean.slice(0, optIdx).trim();
+      const optBlock = clean.slice(optIdx);
+
+      // Extract A B C D
+      const opts = [];
+      const optRx = /\b([A-Da-d])\s*[.)]\s*(.*?)(?=\b[A-Da-d]\s*[.)]|(?:Correct\s+)?Answer|$)/gi;
+      let om;
+      while ((om = optRx.exec(optBlock)) !== null) {
+        const t = om[2].trim();
+        if (t && !(/^(answer|correct)/i.test(t)) && opts.length < 4) opts.push(t);
+      }
+
+      const ansM = part.match(/(?:Correct\s+Answer|Answer)\s*[:\-]?\s*\(?([A-Da-d])\b/i);
+      const ansIndex = ansM ? 'abcd'.indexOf(ansM[1].toLowerCase()) : 0;
+
+      if (qText && opts.length >= 2) {
+        questions.push({ q: qText, opts, ans: ansIndex >= 0 ? ansIndex : 0, accepted: true });
+      }
+    }
+    return questions;
+  }
+
+  // ---- RENDER ----
+  function renderParsedQuestions(data) {
+    currentMcqData = data;
+    questionsList.innerHTML = '';
+    qCountEl.textContent = data.length;
+
+    const labels = ['A', 'B', 'C', 'D'];
+
+    data.forEach((item, index) => {
+      const div = document.createElement('div');
+      div.className = 'mcq-item animate-fade-in';
+      div.style.animationDelay = `${index * 0.06}s`;
+
+      let optsHtml = item.opts.map((opt, i) => `
+        <li class="${i === item.ans ? 'correct-option' : ''}" data-label="${labels[i]}">
+          ${opt}
+        </li>`).join('');
+
+      div.innerHTML = `
+        <div class="mcq-content">
+          <h4>Q${index + 1}. ${item.q}</h4>
+          <ul class="mcq-options">${optsHtml}</ul>
+        </div>
+        <div class="mcq-actions">
+          <button class="btn-icon btn-accept active" title="Accept this question">
+            <i class="fa-solid fa-check"></i>
+          </button>
+          <button class="btn-icon btn-reject" title="Reject this question">
+            <i class="fa-solid fa-xmark"></i>
+          </button>
+        </div>
+      `;
+
+      questionsList.appendChild(div);
+
+      // ---- FIX: Wire up buttons AFTER appending to DOM ----
+      const acceptBtn = div.querySelector('.btn-accept');
+      const rejectBtn = div.querySelector('.btn-reject');
+
+      acceptBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        item.accepted = true;
+        div.classList.remove('rejected');
+        acceptBtn.classList.add('active');
+        rejectBtn.classList.remove('active');
+      });
+
+      rejectBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        item.accepted = false;
+        div.classList.add('rejected');
+        rejectBtn.classList.add('active');
+        acceptBtn.classList.remove('active');
+      });
+    });
+  }
+
+  // ---- PUBLISH MCQ ----
+  if (publishMcqBtn) {
+    publishMcqBtn.addEventListener('click', () => {
+      const accepted = currentMcqData.filter(q => q.accepted);
+      if (accepted.length === 0) {
+        window.Toast.show('Accept at least one question first.', 'error');
+        return;
+      }
+      const title = document.getElementById('mcq-title').value.trim() || 'MCQ Assessment';
+      window.DB.saveAssessment({ title, type: 'mcq', questions: accepted });
+      window.Toast.show(`"${title}" published with ${accepted.length} questions!`);
+      // Reset
+      document.getElementById('mcq-title').value = '';
+      uploadZone.classList.remove('hidden');
+      uploadZoneWrap.classList.remove('hidden');
+      pasteZoneWrap.classList.add('hidden');
+      tabPdf.classList.add('active');
+      tabPaste.classList.remove('active');
+      extractedBox.classList.add('hidden');
+      questionsList.innerHTML = '';
+      currentMcqData = [];
+      fileUpload.value = '';
+      pasteInput.value = '';
+    });
+  }
+
+  // =====================================================
+  // 3. CASE BASED SECTION
+  // =====================================================
+  const caseContainer = document.getElementById('case-questions-container');
+  const addCaseQBtn   = document.getElementById('add-case-q-btn');
+  const publishCaseBtn = document.getElementById('publish-case-btn');
+  let caseQCount = 0;
+
+  function addCaseQuestion() {
+    caseQCount++;
+    const div = document.createElement('div');
+    div.className = 'question-card animate-fade-in';
+
+    div.innerHTML = `
+      <div class="question-card-header">
+        <h4><i class="fa-solid fa-circle-question"></i> Question ${caseQCount}</h4>
+        <button class="btn-remove-card" title="Remove"><i class="fa-solid fa-trash"></i></button>
+      </div>
+      <div class="form-group">
+        <label>Question Text</label>
+        <input type="text" class="form-control case-q-text" placeholder="e.g. What strategy should the company adopt?">
+      </div>
+      <div class="form-group">
+        <label>Model Answer / Marking Rubric</label>
+        <textarea class="form-control case-q-ans" rows="3" placeholder="Enter expected answer keywords, or full model answer..."></textarea>
+      </div>
+    `;
+    caseContainer.appendChild(div);
+
+    div.querySelector('.btn-remove-card').addEventListener('click', () => {
+      div.remove();
+      caseQCount--;
+    });
+  }
+
+  // Initialize with 1 question
+  addCaseQuestion();
+
+  if (addCaseQBtn) {
+    addCaseQBtn.addEventListener('click', addCaseQuestion);
+  }
+
+  if (publishCaseBtn) {
+    publishCaseBtn.addEventListener('click', () => {
+      const title   = document.getElementById('case-title').value.trim() || 'Case Study Assessment';
+      const content = document.getElementById('case-content').value.trim();
+      if (!content) { window.Toast.show('Please add case study content.', 'error'); return; }
+
+      const questions = [];
+      caseContainer.querySelectorAll('.question-card').forEach(card => {
+        const q = card.querySelector('.case-q-text')?.value.trim();
+        const a = card.querySelector('.case-q-ans')?.value.trim();
+        if (q) questions.push({ q, ans: a || '' });
+      });
+
+      if (questions.length === 0) { window.Toast.show('Add at least one question.', 'error'); return; }
+
+      window.DB.saveAssessment({ title, type: 'case', content, questions });
+      window.Toast.show(`"${title}" published with ${questions.length} questions!`);
+      // Reset
+      document.getElementById('case-title').value = '';
+      document.getElementById('case-content').value = '';
+      caseContainer.innerHTML = '';
+      caseQCount = 0;
+      addCaseQuestion();
+    });
+  }
+
+  // =====================================================
+  // 4. CODING SECTION
+  // =====================================================
+  const codingContainer  = document.getElementById('coding-questions-container');
+  const addCodingQBtn    = document.getElementById('add-coding-q-btn');
+  const publishCodingBtn = document.getElementById('publish-coding-btn');
+  let codingQCount = 0;
+
+  function addCodingProblem() {
+    codingQCount++;
+    const div = document.createElement('div');
+    div.className = 'question-card animate-fade-in';
+
+    div.innerHTML = `
+      <div class="question-card-header">
+        <h4><i class="fa-solid fa-terminal"></i> Problem ${codingQCount}</h4>
+        <button class="btn-remove-card" title="Remove"><i class="fa-solid fa-trash"></i></button>
+      </div>
+      <div class="form-group">
+        <label>Problem Title</label>
+        <input type="text" class="form-control coding-prob-title" placeholder="e.g. Two Sum">
+      </div>
+      <div class="form-group">
+        <label>Problem Statement</label>
+        <textarea class="form-control coding-prob-desc" rows="4" placeholder="Describe the problem, constraints, and examples..."></textarea>
+      </div>
+      <div class="grid-2">
+        <div class="form-group">
+          <label>Sample Input</label>
+          <textarea class="form-control code-font coding-prob-in" rows="3" placeholder="nums = [2,7,11,15]\ntarget = 9"></textarea>
+        </div>
+        <div class="form-group">
+          <label>Expected Output</label>
+          <textarea class="form-control code-font coding-prob-out" rows="3" placeholder="[0, 1]"></textarea>
+        </div>
+      </div>
+    `;
+    codingContainer.appendChild(div);
+
+    div.querySelector('.btn-remove-card').addEventListener('click', () => {
+      div.remove();
+      codingQCount--;
+    });
+  }
+
+  // Initialize with 1 problem
+  addCodingProblem();
+
+  if (addCodingQBtn) {
+    addCodingQBtn.addEventListener('click', addCodingProblem);
+  }
+
+  if (publishCodingBtn) {
+    publishCodingBtn.addEventListener('click', () => {
+      const title = document.getElementById('coding-title-main').value.trim() || 'Coding Assessment';
+      const questions = [];
+      codingContainer.querySelectorAll('.question-card').forEach(card => {
+        questions.push({
+          title: card.querySelector('.coding-prob-title')?.value.trim() || 'Problem',
+          desc:  card.querySelector('.coding-prob-desc')?.value.trim() || '',
+          input: card.querySelector('.coding-prob-in')?.value.trim() || '',
+          output: card.querySelector('.coding-prob-out')?.value.trim() || ''
+        });
+      });
+
+      if (questions.length === 0) { window.Toast.show('Add at least one problem.', 'error'); return; }
+
+      window.DB.saveAssessment({ title, type: 'coding', questions });
+      window.Toast.show(`"${title}" published with ${questions.length} problem(s)!`);
+      document.getElementById('coding-title-main').value = '';
+      codingContainer.innerHTML = '';
+      codingQCount = 0;
+      addCodingProblem();
+    });
+  }
+
+  // =====================================================
+  // 5. SUBMISSION LOGS DASHBOARD
+  // =====================================================
+  const logsTableBody = document.getElementById('logs-table-body');
+  const statsTotal    = document.getElementById('stats-total');
+  const statsFlagged  = document.getElementById('stats-flagged');
+  const clearLogsBtn  = document.getElementById('clear-logs-btn');
+  const navLogs       = document.getElementById('nav-logs');
+
+  function loadSubmissionLogs() {
+    if (!logsTableBody) return;
+    const submissions = window.DB ? window.DB.getSubmissions() : [];
+    logsTableBody.innerHTML = '';
+
+    statsTotal.textContent = submissions.length;
+    const flaggedCount = submissions.filter(s => s.violations && s.violations.length > 0).length;
+    statsFlagged.textContent = flaggedCount;
+
+    if (submissions.length === 0) {
+      logsTableBody.innerHTML = `<tr><td colspan="5" class="text-center" style="color:var(--text-secondary); padding:2rem;">No submissions recorded yet.</td></tr>`;
+      return;
+    }
+
+    submissions.forEach(sub => {
+      const tr = document.createElement('tr');
+      
+      let flagStatusHtml = '';
+      if (sub.violations && sub.violations.length > 0) {
+        flagStatusHtml = `<span class="violation-tag"><i class="fa-solid fa-triangle-exclamation"></i> Flagged (${sub.violations.length})</span>`;
+      } else {
+        flagStatusHtml = `<span class="violation-tag-clean"><i class="fa-solid fa-circle-check"></i> Clean</span>`;
+      }
+
+      let timelineHtml = 'No violations.';
+      if (sub.violations && sub.violations.length > 0) {
+        timelineHtml = sub.violations.map(v => `<div style="font-size:0.8rem; color:var(--danger); margin-bottom:0.25rem;"><i class="fa-solid fa-circle-exclamation"></i> ${v}</div>`).join('');
+      }
+
+      tr.innerHTML = `
+        <td><strong>${sub.studentName || 'Student'}</strong></td>
+        <td>${sub.assessmentTitle || 'Untitled Assessment'}</td>
+        <td><strong style="color:var(--accent-primary)">${sub.score || 'N/A'}</strong></td>
+        <td>${flagStatusHtml}</td>
+        <td>${timelineHtml}</td>
+      `;
+      logsTableBody.appendChild(tr);
+    });
+  }
+
+  if (navLogs) {
+    navLogs.addEventListener('click', loadSubmissionLogs);
+  }
+
+  if (clearLogsBtn) {
+    clearLogsBtn.addEventListener('click', () => {
+      if (confirm('Are you sure you want to clear all student submission logs? This cannot be undone.')) {
+        if (window.DB) {
+          window.DB.clearSubmissions();
+          loadSubmissionLogs();
+          window.Toast.show('All submission logs cleared successfully!');
+        }
+      }
+    });
+  }
+
+});
